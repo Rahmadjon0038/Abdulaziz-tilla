@@ -11,20 +11,6 @@ router.get('/', (_req, res) => {
       `SELECT id, title, image_url AS imageUrl, link_url AS linkUrl, sort_order AS sortOrder,
               is_active AS isActive, created_at AS createdAt
        FROM banners
-       WHERE is_active = 1
-       ORDER BY sort_order ASC, created_at DESC`
-    )
-    .all();
-
-  return res.json({ banners });
-});
-
-router.get('/admin/all', authRequired, adminOnly, (_req, res) => {
-  const banners = db
-    .prepare(
-      `SELECT id, title, image_url AS imageUrl, link_url AS linkUrl, sort_order AS sortOrder,
-              is_active AS isActive, created_at AS createdAt
-       FROM banners
        ORDER BY sort_order ASC, created_at DESC`
     )
     .all();
@@ -85,17 +71,6 @@ router.put('/:id', authRequired, adminOnly, (req, res) => {
     .get(id);
 
   return res.json({ banner });
-});
-
-router.delete('/:id', authRequired, adminOnly, (req, res) => {
-  const id = Number(req.params.id);
-  const result = db.prepare('DELETE FROM banners WHERE id = ?').run(id);
-
-  if (!result.changes) {
-    return res.status(404).json({ message: 'Banner topilmadi' });
-  }
-
-  return res.json({ message: 'Banner o\'chirildi' });
 });
 
 module.exports = router;

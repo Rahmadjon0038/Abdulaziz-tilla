@@ -57,40 +57,6 @@ router.post('/', authRequired, (req, res) => {
   return res.json({ message: 'Savatchaga qo\'shildi' });
 });
 
-router.put('/:goldId', authRequired, (req, res) => {
-  const goldId = Number(req.params.goldId);
-  const qty = Number(req.body.quantity);
-
-  if (!qty || qty < 1) {
-    return res.status(400).json({ message: 'quantity(>=1) majburiy' });
-  }
-
-  const gold = db.prepare('SELECT stock FROM gold_listings WHERE id = ? LIMIT 1').get(goldId);
-  if (!gold) {
-    return res.status(404).json({ message: 'Tilla topilmadi' });
-  }
-
-  if (gold.stock >= 0 && qty > gold.stock) {
-    return res.status(400).json({ message: 'Stok yetarli emas' });
-  }
-
-  const result = db
-    .prepare("UPDATE cart_items SET quantity = ?, updated_at = datetime('now') WHERE user_id = ? AND gold_id = ?")
-    .run(qty, req.user.id, goldId);
-
-  if (!result.changes) {
-    return res.status(404).json({ message: 'Savatchada bu mahsulot topilmadi' });
-  }
-
-  return res.json({ message: 'Savatcha yangilandi' });
-});
-
-router.delete('/:goldId', authRequired, (req, res) => {
-  const goldId = Number(req.params.goldId);
-  db.prepare('DELETE FROM cart_items WHERE user_id = ? AND gold_id = ?').run(req.user.id, goldId);
-  return res.json({ message: 'Savatchadan olib tashlandi' });
-});
-
 router.delete('/', authRequired, (req, res) => {
   db.prepare('DELETE FROM cart_items WHERE user_id = ?').run(req.user.id);
   return res.json({ message: 'Savatcha tozalandi' });

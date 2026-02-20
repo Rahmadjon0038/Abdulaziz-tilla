@@ -16,7 +16,7 @@ function getGoldImages(goldId) {
     .all(goldId);
 }
 
-router.get('/', (_req, res) => {
+router.get('/', optionalAuth, (_req, res) => {
   const page = Math.max(Number(_req.query.page || 1), 1);
   const limit = Math.min(Math.max(Number(_req.query.limit || 10), 1), 100);
   const offset = (page - 1) * limit;
@@ -57,7 +57,8 @@ router.get('/', (_req, res) => {
   const rows = db
     .prepare(
       `SELECT g.id, g.title, g.description, g.price_per_gram AS pricePerGram,
-              g.weight, g.category, g.stock, g.created_at AS createdAt, g.updated_at AS updatedAt,
+              g.weight, g.category, g.stock, g.is_active AS isActive,
+              g.created_at AS createdAt, g.updated_at AS updatedAt,
               (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS coverImage
        FROM gold_listings g
        ${whereSql}
@@ -66,41 +67,26 @@ router.get('/', (_req, res) => {
     )
     .all(...params, limit, offset);
 
+  const favoriteStmt = _req.user
+    ? db.prepare('SELECT id FROM favorites WHERE user_id = ? AND gold_id = ? LIMIT 1')
+    : null;
+
+  const items = rows.map((row) => {
+    const isFavorite = favoriteStmt ? !!favoriteStmt.get(_req.user.id, row.id) : false;
+    return {
+      ...row,
+      images: getGoldImages(row.id),
+      isFavorite
+    };
+  });
+
   return res.json({
     page,
     limit,
     total,
     totalPages: Math.ceil(total / limit),
-    items: rows
+    items
   });
-});
-
-router.get('/:id', optionalAuth, (req, res) => {
-  const id = Number(req.params.id);
-  const gold = db
-    .prepare(
-      `SELECT id, title, description, price_per_gram AS pricePerGram, weight, category,
-              stock, is_active AS isActive, created_at AS createdAt, updated_at AS updatedAt
-       FROM gold_listings
-       WHERE id = ?`
-    )
-    .get(id);
-
-  if (!gold) {
-    return res.status(404).json({ message: 'Tilla e\'lon topilmadi' });
-  }
-
-  const images = getGoldImages(id);
-
-  let isFavorite = false;
-  if (req.user) {
-    const favorite = db
-      .prepare('SELECT id FROM favorites WHERE user_id = ? AND gold_id = ? LIMIT 1')
-      .get(req.user.id, id);
-    isFavorite = !!favorite;
-  }
-
-  return res.json({ gold: { ...gold, images, isFavorite } });
 });
 
 router.post('/', authRequired, adminOnly, (req, res) => {

@@ -98,27 +98,6 @@ const options = {
             isActive: { type: 'integer', example: 1 }
           }
         },
-        News: {
-          type: 'object',
-          properties: {
-            id: { type: 'integer', example: 1 },
-            title: { type: 'string', example: 'Bozor yangiliklari' },
-            content: { type: 'string', example: 'Bugungi narxlar yangilandi.' },
-            imageUrl: { type: 'string', nullable: true, example: 'https://cdn.example.com/news.jpg' },
-            authorName: { type: 'string', nullable: true, example: 'Super Admin' },
-            createdAt: { type: 'string', example: '2026-02-16 10:00:00' },
-            updatedAt: { type: 'string', example: '2026-02-16 10:00:00' }
-          }
-        },
-        NewsInput: {
-          type: 'object',
-          required: ['title', 'content'],
-          properties: {
-            title: { type: 'string', example: 'Bozor yangiliklari' },
-            content: { type: 'string', example: 'Bugungi narxlar yangilandi.' },
-            imageUrl: { type: 'string', example: 'https://cdn.example.com/news.jpg' }
-          }
-        },
         GoldImageInput: {
           type: 'object',
           properties: {
@@ -170,13 +149,6 @@ const options = {
             goldId: { type: 'integer', example: 1 },
             quantity: { type: 'integer', minimum: 1, example: 2 }
           }
-        },
-        CartUpdateInput: {
-          type: 'object',
-          required: ['quantity'],
-          properties: {
-            quantity: { type: 'integer', minimum: 1, example: 3 }
-          }
         }
       }
     },
@@ -184,7 +156,6 @@ const options = {
       { name: 'Auth' },
       { name: 'Users' },
       { name: 'Banners' },
-      { name: 'News' },
       { name: 'Gold' },
       { name: 'Favorites' },
       { name: 'Cart' }
@@ -323,7 +294,7 @@ const options = {
       '/api/banners': {
         get: {
           tags: ['Banners'],
-          summary: 'Aktiv bannerlar',
+          summary: "Bannerlar ro'yxati",
           responses: {
             200: {
               description: 'Bannerlar',
@@ -363,18 +334,6 @@ const options = {
           }
         }
       },
-      '/api/banners/admin/all': {
-        get: {
-          tags: ['Banners'],
-          summary: 'Barcha bannerlar (admin)',
-          security: [{ bearerAuth: [] }],
-          responses: {
-            200: { description: 'Bannerlar ro\'yxati' },
-            401: { description: 'Token kerak' },
-            403: { description: 'Faqat admin' }
-          }
-        }
-      },
       '/api/banners/{id}': {
         put: {
           tags: ['Banners'],
@@ -400,132 +359,12 @@ const options = {
             200: { description: 'Banner yangilandi' },
             404: { description: 'Banner topilmadi' }
           }
-        },
-        delete: {
-          tags: ['Banners'],
-          summary: 'Banner delete (admin)',
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: 'id',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          responses: {
-            200: { description: "Banner o'chirildi" },
-            404: { description: 'Banner topilmadi' }
-          }
-        }
-      },
-      '/api/news': {
-        get: {
-          tags: ['News'],
-          summary: "Yangiliklar ro'yxati",
-          responses: {
-            200: {
-              description: 'Yangiliklar',
-              content: {
-                'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      news: {
-                        type: 'array',
-                        items: { $ref: '#/components/schemas/News' }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        post: {
-          tags: ['News'],
-          summary: "Yangilik qo'shish (admin)",
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/NewsInput' }
-              }
-            }
-          },
-          responses: {
-            201: { description: 'Yangilik yaratildi' },
-            400: { description: 'title va content majburiy' },
-            401: { description: 'Token kerak' },
-            403: { description: 'Faqat admin' }
-          }
-        }
-      },
-      '/api/news/{id}': {
-        get: {
-          tags: ['News'],
-          summary: 'Bitta yangilik',
-          parameters: [
-            {
-              name: 'id',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          responses: {
-            200: { description: 'Yangilik topildi' },
-            404: { description: 'Yangilik topilmadi' }
-          }
-        },
-        put: {
-          tags: ['News'],
-          summary: 'Yangilik update (admin)',
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: 'id',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/NewsInput' }
-              }
-            }
-          },
-          responses: {
-            200: { description: 'Yangilik yangilandi' },
-            404: { description: 'Yangilik topilmadi' }
-          }
-        },
-        delete: {
-          tags: ['News'],
-          summary: 'Yangilik delete (admin)',
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: 'id',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          responses: {
-            200: { description: "Yangilik o'chirildi" },
-            404: { description: 'Yangilik topilmadi' }
-          }
         }
       },
       '/api/golds': {
         get: {
           tags: ['Gold'],
-          summary: "Tilla e'lonlari (filter va pagination bilan)",
+          summary: "Tilla e'lonlari (batafsil, filter va pagination bilan)",
           parameters: [
             { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
             { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
@@ -561,22 +400,6 @@ const options = {
         }
       },
       '/api/golds/{id}': {
-        get: {
-          tags: ['Gold'],
-          summary: "Tilla batafsil (ko'p rasm bilan)",
-          parameters: [
-            {
-              name: 'id',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          responses: {
-            200: { description: 'Tilla topildi' },
-            404: { description: "Tilla e'lon topilmadi" }
-          }
-        },
         put: {
           tags: ['Gold'],
           summary: 'Tilla update (admin)',
@@ -699,50 +522,6 @@ const options = {
           security: [{ bearerAuth: [] }],
           responses: {
             200: { description: 'Savatcha tozalandi' }
-          }
-        }
-      },
-      '/api/cart/{goldId}': {
-        put: {
-          tags: ['Cart'],
-          summary: 'Savatchadagi quantity update',
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: 'goldId',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/CartUpdateInput' }
-              }
-            }
-          },
-          responses: {
-            200: { description: 'Savatcha yangilandi' },
-            400: { description: 'quantity(>=1) majburiy' },
-            404: { description: 'Tilla yoki savatcha item topilmadi' }
-          }
-        },
-        delete: {
-          tags: ['Cart'],
-          summary: "Savatchadan mahsulot o'chirish",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: 'goldId',
-              in: 'path',
-              required: true,
-              schema: { type: 'integer' }
-            }
-          ],
-          responses: {
-            200: { description: 'Savatchadan olib tashlandi' }
           }
         }
       }
