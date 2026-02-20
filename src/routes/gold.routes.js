@@ -5,67 +5,31 @@ const { adminOnly } = require('../middleware/admin');
 
 const router = express.Router();
 
-function getGoldImages(goldId) {
-  return db
+function getGoldImgUrl(goldId) {
+  const row = db
     .prepare(
-      `SELECT id, image_url AS imageUrl, sort_order AS sortOrder
+      `SELECT image_url AS imgUrl
        FROM gold_images
        WHERE gold_id = ?
-       ORDER BY sort_order ASC, id ASC`
+       ORDER BY sort_order ASC, id ASC
+       LIMIT 1`
     )
-    .all(goldId);
+    .get(goldId);
+
+  return row ? row.imgUrl : null;
 }
 
 router.get('/', optionalAuth, (_req, res) => {
-  const page = Math.max(Number(_req.query.page || 1), 1);
-  const limit = Math.min(Math.max(Number(_req.query.limit || 10), 1), 100);
-  const offset = (page - 1) * limit;
-
-  const allowedSortBy = ['created_at', 'price_per_gram'];
-  const sortBy = allowedSortBy.includes(_req.query.sortBy) ? _req.query.sortBy : 'created_at';
-  const order = String(_req.query.order || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC';
-
-  const where = ['g.is_active = 1'];
-  const params = [];
-
-  if (_req.query.search) {
-    where.push('(g.title LIKE ? OR g.description LIKE ?)');
-    params.push(`%${_req.query.search}%`, `%${_req.query.search}%`);
-  }
-
-  if (_req.query.category) {
-    where.push('g.category = ?');
-    params.push(_req.query.category);
-  }
-
-  if (_req.query.minPrice) {
-    where.push('g.price_per_gram >= ?');
-    params.push(Number(_req.query.minPrice));
-  }
-
-  if (_req.query.maxPrice) {
-    where.push('g.price_per_gram <= ?');
-    params.push(Number(_req.query.maxPrice));
-  }
-
-  const whereSql = `WHERE ${where.join(' AND ')}`;
-
-  const total = db
-    .prepare(`SELECT COUNT(*) AS count FROM gold_listings g ${whereSql}`)
-    .get(...params).count;
-
   const rows = db
     .prepare(
       `SELECT g.id, g.title, g.description, g.price_per_gram AS pricePerGram,
               g.weight, g.category, g.stock, g.is_active AS isActive,
               g.created_at AS createdAt, g.updated_at AS updatedAt,
-              (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS coverImage
+              (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS imgUrl
        FROM gold_listings g
-       ${whereSql}
-       ORDER BY g.${sortBy} ${order}
-       LIMIT ? OFFSET ?`
+       ORDER BY g.created_at DESC`
     )
-    .all(...params, limit, offset);
+    .all();
 
   const favoriteStmt = _req.user
     ? db.prepare('SELECT id FROM favorites WHERE user_id = ? AND gold_id = ? LIMIT 1')
@@ -75,22 +39,15 @@ router.get('/', optionalAuth, (_req, res) => {
     const isFavorite = favoriteStmt ? !!favoriteStmt.get(_req.user.id, row.id) : false;
     return {
       ...row,
-      images: getGoldImages(row.id),
       isFavorite
     };
   });
 
-  return res.json({
-    page,
-    limit,
-    total,
-    totalPages: Math.ceil(total / limit),
-    items
-  });
+  return res.json(items);
 });
 
 router.post('/', authRequired, adminOnly, (req, res) => {
-  const { title, description, pricePerGram, weight, category, stock = 0, isActive = 1, images = [] } = req.body;
+  const { title, description, pricePerGram, weight, category, stock = 0, isActive = 1, imgUrl } = req.body;
 
   if (!title || pricePerGram == null || weight == null) {
     return res.status(400).json({ message: 'title, pricePerGram, weight majburiy' });
@@ -107,13 +64,9 @@ router.post('/', authRequired, adminOnly, (req, res) => {
 
     const goldId = result.lastInsertRowid;
 
-    if (Array.isArray(images) && images.length) {
-      const stmt = db.prepare('INSERT INTO gold_images (gold_id, image_url, sort_order) VALUES (?, ?, ?)');
-      images.forEach((img, index) => {
-        const url = typeof img === 'string' ? img : img.imageUrl;
-        const sort = typeof img === 'string' ? index : Number(img.sortOrder || index);
-        if (url) stmt.run(goldId, url, sort);
-      });
+    if (imgUrl) {
+      db.prepare('INSERT INTO gold_images (gold_id, image_url, sort_order) VALUES (?, ?, ?)')
+        .run(goldId, imgUrl, 0);
     }
 
     return goldId;
@@ -128,12 +81,12 @@ router.post('/', authRequired, adminOnly, (req, res) => {
     )
     .get(goldId);
 
-  return res.status(201).json({ gold: { ...created, images: getGoldImages(goldId) } });
+  return res.status(201).json({ gold: { ...created, imgUrl: getGoldImgUrl(goldId) } });
 });
 
 router.put('/:id', authRequired, adminOnly, (req, res) => {
   const id = Number(req.params.id);
-  const { title, description, pricePerGram, weight, category, stock = 0, isActive = 1, images } = req.body;
+  const { title, description, pricePerGram, weight, category, stock = 0, isActive = 1, imgUrl } = req.body;
 
   if (!title || pricePerGram == null || weight == null) {
     return res.status(400).json({ message: 'title, pricePerGram, weight majburiy' });
@@ -151,14 +104,12 @@ router.put('/:id', authRequired, adminOnly, (req, res) => {
 
     if (!updated.changes) return false;
 
-    if (Array.isArray(images)) {
+    if (imgUrl !== undefined) {
       db.prepare('DELETE FROM gold_images WHERE gold_id = ?').run(id);
-      const stmt = db.prepare('INSERT INTO gold_images (gold_id, image_url, sort_order) VALUES (?, ?, ?)');
-      images.forEach((img, index) => {
-        const url = typeof img === 'string' ? img : img.imageUrl;
-        const sort = typeof img === 'string' ? index : Number(img.sortOrder || index);
-        if (url) stmt.run(id, url, sort);
-      });
+      if (imgUrl) {
+        db.prepare('INSERT INTO gold_images (gold_id, image_url, sort_order) VALUES (?, ?, ?)')
+          .run(id, imgUrl, 0);
+      }
     }
 
     return true;
@@ -177,7 +128,7 @@ router.put('/:id', authRequired, adminOnly, (req, res) => {
     )
     .get(id);
 
-  return res.json({ gold: { ...updatedGold, images: getGoldImages(id) } });
+  return res.json({ gold: { ...updatedGold, imgUrl: getGoldImgUrl(id) } });
 });
 
 router.delete('/:id', authRequired, adminOnly, (req, res) => {

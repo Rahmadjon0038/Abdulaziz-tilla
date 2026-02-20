@@ -8,8 +8,7 @@ function signToken(user) {
       email: user.email,
       role: user.role
     },
-    jwtSecret,
-    { expiresIn: '7d' }
+    jwtSecret
   );
 }
 

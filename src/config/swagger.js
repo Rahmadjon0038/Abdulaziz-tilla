@@ -98,13 +98,6 @@ const options = {
             isActive: { type: 'integer', example: 1 }
           }
         },
-        GoldImageInput: {
-          type: 'object',
-          properties: {
-            imageUrl: { type: 'string', example: 'https://cdn.example.com/gold-1.jpg' },
-            sortOrder: { type: 'integer', example: 0 }
-          }
-        },
         GoldInput: {
           type: 'object',
           required: ['title', 'pricePerGram', 'weight'],
@@ -116,15 +109,7 @@ const options = {
             category: { type: 'string', example: 'ring' },
             stock: { type: 'integer', example: 12 },
             isActive: { type: 'integer', example: 1 },
-            images: {
-              type: 'array',
-              items: {
-                oneOf: [
-                  { type: 'string', example: 'https://cdn.example.com/gold-1.jpg' },
-                  { $ref: '#/components/schemas/GoldImageInput' }
-                ]
-              }
-            }
+            imgUrl: { type: 'string', example: 'https://cdn.example.com/gold-1.jpg' }
           }
         },
         Gold: {
@@ -138,6 +123,7 @@ const options = {
             category: { type: 'string', nullable: true, example: 'ring' },
             stock: { type: 'integer', example: 12 },
             isActive: { type: 'integer', example: 1 },
+            imgUrl: { type: 'string', nullable: true, example: 'https://cdn.example.com/gold-1.jpg' },
             createdAt: { type: 'string', example: '2026-02-16 10:00:00' },
             updatedAt: { type: 'string', example: '2026-02-16 10:00:00' }
           }
@@ -364,17 +350,7 @@ const options = {
       '/api/golds': {
         get: {
           tags: ['Gold'],
-          summary: "Tilla e'lonlari (batafsil, filter va pagination bilan)",
-          parameters: [
-            { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
-            { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
-            { name: 'search', in: 'query', schema: { type: 'string' } },
-            { name: 'category', in: 'query', schema: { type: 'string' } },
-            { name: 'minPrice', in: 'query', schema: { type: 'number' } },
-            { name: 'maxPrice', in: 'query', schema: { type: 'number' } },
-            { name: 'sortBy', in: 'query', schema: { type: 'string', enum: ['created_at', 'price_per_gram'] } },
-            { name: 'order', in: 'query', schema: { type: 'string', enum: ['asc', 'desc'] } }
-          ],
+          summary: "Barcha tilla e'lonlari",
           responses: {
             200: { description: 'Tilla ro\'yxati' }
           }

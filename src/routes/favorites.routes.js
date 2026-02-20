@@ -8,7 +8,7 @@ router.get('/', authRequired, (req, res) => {
   const items = db
     .prepare(
       `SELECT g.id, g.title, g.price_per_gram AS pricePerGram, g.weight, g.category,
-              (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS coverImage,
+              (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS imgUrl,
               f.created_at AS addedAt
        FROM favorites f
        JOIN gold_listings g ON g.id = f.gold_id

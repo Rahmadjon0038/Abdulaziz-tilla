@@ -9,7 +9,7 @@ function getCartItems(userId) {
     .prepare(
       `SELECT g.id AS goldId, g.title, g.price_per_gram AS pricePerGram, g.weight, g.stock,
               c.quantity,
-              (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS coverImage,
+              (SELECT image_url FROM gold_images gi WHERE gi.gold_id = g.id ORDER BY gi.sort_order ASC, gi.id ASC LIMIT 1) AS imgUrl,
               (g.price_per_gram * g.weight * c.quantity) AS lineTotal
        FROM cart_items c
        JOIN gold_listings g ON g.id = c.gold_id
